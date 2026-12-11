@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoReel — AI video maker</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c5cff'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">▶</span> AutoReel</div>
+  <ol class="steps">
+    <li class="active" id="st1"><span>1</span> Idea</li>
+    <li id="st2"><span>2</span> Script</li>
+    <li id="st3"><span>3</span> Video</li>
+  </ol>
+  <div class="chips" id="status-chips"></div>
+</header>
+<p class="banner" style="margin-top:14px">Runs entirely in your browser. Use <b>Chrome or Edge</b> on a computer, keep this tab open and visible while the video records (it records in real time: a 45 s video takes about 45 s).</p>
+
+<main class="layout">
+  <section class="card" id="card-idea">
+    <h2>What's the video about?</h2>
+    <textarea id="topic" rows="3" maxlength="300" placeholder="e.g. 5 surprising facts about Kenya's geothermal power"></textarea>
+    <div class="examples" id="examples"></div>
+
+    <div class="grid2">
+      <div><label>Style</label>
+        <select id="style"><option value="facts">Amazing facts</option><option value="story">Short story</option><option value="motivation">Motivation</option><option value="explainer">Explainer</option><option value="listicle">Top-5 list</option><option value="news">News brief</option></select></div>
+      <div><label>Length</label>
+        <select id="seconds"><option value="20">~20 sec</option><option value="30">~30 sec</option><option value="45" selected>~45 sec</option><option value="60">~1 min</option><option value="90">~1.5 min</option></select></div>
+      <div><label>Language</label>
+        <select id="language"><option value="en">English</option><option value="sw">Kiswahili</option></select></div>
+      <div><label>Format</label>
+        <select id="aspect"><option value="9:16">Vertical 9:16</option><option value="1:1">Square 1:1</option><option value="16:9">Wide 16:9</option></select></div>
+    </div>
+
+    <label>Quality</label>
+    <select id="quality"><option value="720">HD 720p (recommended)</option><option value="1080">Full HD 1080p (needs a fast computer)</option></select>
+
+    <label>Caption style</label>
+    <div class="seg" id="cap-seg">
+      <button data-v="bold" class="active">White</button><button data-v="yellow">Yellow</button><button data-v="box">Boxed</button>
+    </div>
+
+    <label class="check"><input type="checkbox" id="voice-on"><span>Record a spoken voice-over (your browser's voice; see note)</span></label>
+    <div id="voice-opts" hidden>
+      <label>Voice</label><select id="voice"></select>
+      <label>Voice speed <span id="speed-val">1.0×</span></label>
+      <input type="range" id="speed" min="70" max="130" value="100">
+      <p class="hint">Browsers can't save their built-in voice directly, so when you press <b>Make the video</b> Chrome will ask what to share. Choose <b>This tab</b> and tick <b>Share tab audio</b>. Without that, the video is silent apart from captions and music.</p>
+    </div>
+
+    <label>Your own pictures or video clips (optional)</label>
+    <input type="file" id="media" accept="image/*,video/*" multiple>
+    <label>Background music (optional)</label>
+    <input type="file" id="music" accept="audio/*">
+    <p class="hint">Only use music and footage you have the right to use.</p>
+
+    <details class="settings" id="settings">
+      <summary>⚙ AI &amp; stock footage keys</summary>
+      <p class="hint">Keys stay in this browser only (localStorage) and are sent only to the service you pick. Use free keys, and don't use this on a shared computer.</p>
+      <label>AI provider</label>
+      <select id="preset">
+        <option value="gemini">Google Gemini (free tier)</option>
+        <option value="groq">Groq (free tier)</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="custom">Other OpenAI-compatible</option>
+      </select>
+      <label>API base URL</label><input type="text" id="llm-base">
+      <label>Model</label><input type="text" id="llm-model">
+      <label>AI key</label><input type="text" id="llm-key" autocomplete="off" spellcheck="false" placeholder="paste your key">
+      <p class="hint">Free keys: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini</a> · <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>. Without a key you get a placeholder demo script.</p>
+      <label>Pexels key (stock footage, optional)</label><input type="text" id="pexels-key" autocomplete="off" spellcheck="false" placeholder="paste your key">
+      <p class="hint"><a href="https://www.pexels.com/api/" target="_blank" rel="noopener">Get a free Pexels key</a>. If your pictures/clips are uploaded above they're used first.</p>
+      <button class="btn ghost" id="save-settings">Save settings</button>
+    </details>
+
+    <button class="btn primary big full" id="btn-script">✨ Write my script</button>
+    <p class="error" id="err-script" hidden></p>
+  </section>
+
+  <section class="card" id="card-script">
+    <div id="script-empty" class="empty"><div class="empty-icon">📝</div><h3>Your script will appear here</h3><p class="muted">Write a topic, press <b>Write my script</b>, then edit anything before making the video.</p></div>
+    <div id="script-box" hidden>
+      <div class="row-between"><h2>Script</h2><span class="muted" id="script-meta"></span></div>
+      <p class="notice" id="demo-note" hidden>Demo script: no AI key is set, so this is generic placeholder text. Open <b>AI &amp; stock footage keys</b> and add a free key for real scripts.</p>
+      <label>Title</label><input type="text" id="title" maxlength="100">
+      <div id="scenes"></div>
+      <button class="btn ghost full" id="add-scene">＋ Add scene</button>
+      <label>Post description</label><textarea id="desc" rows="2" maxlength="400"></textarea>
+      <label>Hashtags</label><input type="text" id="tags" placeholder="shorts, kenya, facts">
+      <button class="btn primary big full" id="btn-render">🎬 Make the video</button>
+    </div>
+  </section>
+
+  <section class="card" id="card-result">
+    <div id="result-empty" class="empty"><div class="empty-icon">🎞</div><h3>Your video will appear here</h3><p class="muted">It records in real time while you watch.</p></div>
+    <div id="progress-box" hidden>
+      <h2>Recording…</h2>
+      <div class="progress"><div class="bar" id="bar"></div><span id="ptext">0%</span></div>
+      <div class="phone"><canvas id="live"></canvas></div>
+      <p class="muted center" id="pmsg">Starting…</p>
+      <button class="btn ghost full" id="btn-cancel">Cancel</button>
+    </div>
+    <div id="result-box" hidden>
+      <h2>Ready 🎉</h2>
+      <div class="phone"><video id="out" controls playsinline></video></div>
+      <a class="btn primary big full" id="btn-dl" href="#" download>⬇ Download video</a>
+      <button class="btn ghost full" id="btn-copy">Copy title, description &amp; hashtags</button>
+      <ul class="warnings" id="warnings"></ul>
+    </div>
+    <p class="error" id="err-render" hidden></p>
+  </section>
+</main>
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
